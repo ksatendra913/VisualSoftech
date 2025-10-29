@@ -1,0 +1,61 @@
+﻿
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Visual Softech - Login</title>
+    <link rel="stylesheet" href="assets/styles.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="assets/scripts.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h2>Visual Softech</h2>
+                <div class="small">Student Management - Login</div>
+            </div>
+        </div>
+
+        <form id="loginForm">
+            <div class="form-row">
+                <div class="form-col">
+                    <label>Username</label>
+                    <input id="username" type="text" required placeholder="Enter username">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-col">
+                    <label>Password</label>
+                    <input id="password" type="password" required placeholder="Enter password">
+                </div>
+            </div>
+
+            <div style="text-align:right;">
+                <button type="submit">Login</button>
+            </div>
+        </form>
+
+        <div class="footer-note">Use registered credentials. If backend not seeded, use /api/auth/register via Postman to create user.</div>
+    </div>
+
+    <script>
+$('#loginForm').on('submit', function(e){
+  e.preventDefault();
+  const u = $('#username').val().trim();
+  const p = $('#password').val().trim();
+  if(!u || !p){ Swal.fire('Fill username & password'); return; }
+
+  doLogin(u,p).done(res => {
+    saveToken(res.token);
+    Swal.fire({ icon:'success', title:'Login successful' }).then(()=> window.location = 'index.html');
+  }).fail(xhr => {
+    if(xhr.status === 401) Swal.fire('Invalid Username or Password');
+    else handleAjaxError(xhr);
+  });
+});
+    </script>
+</body>
+</html>

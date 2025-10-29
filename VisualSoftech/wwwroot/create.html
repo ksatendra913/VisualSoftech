@@ -1,0 +1,199 @@
+﻿
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create Student</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body {
+            background-color: #f5f7fa;
+        }
+
+        .modal-content {
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .form-label {
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background-color: #007bff;
+            border: none;
+            border-radius: 6px;
+        }
+
+        .btn-danger {
+            border-radius: 6px;
+        }
+
+        .subject-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+            .subject-row input {
+                flex: 1;
+            }
+    </style>
+</head>
+<body>
+
+  
+    <div class="modal show" tabindex="-1" style="display:block; background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-secondary text-white">
+                    <h5 class="modal-title">Create Student</h5>
+                </div>
+                <div class="modal-body">
+                    <form id="createForm" enctype="multipart/form-data">
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Name<span class="text-danger">*</span></label>
+                                <input type="text" id="name" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Age<span class="text-danger">*</span></label>
+                                <input type="number" id="age" class="form-control" min="1" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Address<span class="text-danger">*</span></label>
+                            <textarea id="address" class="form-control" rows="3" required></textarea>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">State<span class="text-danger">*</span></label>
+                                <select id="stateName" class="form-select" required>
+                                    <option value="">-- Select State --</option>
+                                    <option>Uttar Pradesh</option>
+                                    <option>Delhi</option>
+                                    <option>Madhya Pradesh</option>
+                                    <option>Bihar</option>
+                                    <option>Rajasthan</option>
+                                    <option>Maharashtra</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Phone Number<span class="text-danger">*</span></label>
+                                <input type="text" id="phone" class="form-control" maxlength="10" placeholder="Enter 10-digit number" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Photo</label>
+                            <input type="file" id="photo" class="form-control" accept="image/*">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Subjects</label>
+                            <div id="subjectsContainer"></div>
+                            <button type="button" class="btn btn-sm btn-primary mt-2" id="addSubject">+ Add Subject</button>
+                        </div>
+
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-primary">Submit</button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        
+        function getToken() { return localStorage.getItem('vs_token'); }
+        function handleAjaxError(xhr) {
+            Swal.fire('Error', xhr.responseText || 'Server error', 'error');
+        }
+        function createStudent(fd) {
+            return $.ajax({
+
+                url: 'https://localhost:7036/api/Students',
+
+                method: 'POST',
+                data: fd,
+                processData: false,
+                contentType: false,
+                headers: { 'Authorization': 'Bearer ' + getToken() }
+            });
+        }
+
+    
+        function addSubjectRow(container) {
+            const row = $(`
+        <div class="subject-row">
+          <input type="text" class="form-control subjectName" placeholder="Subject Name" required>
+          <button type="button" class="btn btn-danger btn-sm deleteSubject">Delete</button>
+        </div>
+      `);
+            container.append(row);
+            row.find('.deleteSubject').on('click', () => row.remove());
+        }
+        function gatherSubjects(container) {
+            const subjects = [];
+            container.find('.subjectName').each(function () {
+                const val = $(this).val().trim();
+                if (val) subjects.push(val);
+            });
+            return subjects;
+        }
+
+    
+        $(function () {
+            if (!getToken()) { window.location = 'login.html'; return; }
+
+            const container = $('#subjectsContainer');
+            addSubjectRow(container);
+
+            $('#addSubject').on('click', () => addSubjectRow(container));
+
+            $('#createForm').on('submit', function (e) {
+                e.preventDefault();
+
+                const name = $('#name').val().trim();
+                const age = parseInt($('#age').val());
+                const phone = $('#phone').val().trim();
+                const stateName = $('#stateName').val();
+                const address = $('#address').val().trim();
+                const subjects = gatherSubjects(container);
+                const file = $('#photo')[0].files[0];
+
+              
+                const phoneRegex = /^[6-9]\d{9}$/;
+                if (!phoneRegex.test(phone)) {
+                    Swal.fire('Invalid Phone', 'Enter valid 10-digit number starting with 6-9', 'warning');
+                    return;
+                }
+
+                const fd = new FormData();
+                fd.append('Name', name);
+                fd.append('Age', age);
+                fd.append('Phone', phone);
+                fd.append('StateName', stateName);
+                fd.append('Address', address);
+                if (file) fd.append('Photo', file);
+                subjects.forEach(s => fd.append('Subjects', s));
+
+                createStudent(fd)
+                    .done(() => Swal.fire('Success', 'Student created successfully', 'success')
+                        .then(() => window.location = 'index.html'))
+                    .fail(xhr => handleAjaxError(xhr));
+            });
+        });
+    </script>
+
+</body>
+</html>
+

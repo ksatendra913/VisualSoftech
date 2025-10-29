@@ -1,0 +1,179 @@
+﻿
+
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Visual Softech - Edit Student</title>
+    <link rel="stylesheet" href="assets/styles.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="assets/scripts.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h2>Edit Student</h2>
+                <div class="small">Update student details</div>
+            </div>
+            <div>
+                <div class="top-actions">
+                    <button onclick="window.location='index.html'">Back</button>
+                </div>
+            </div>
+        </div>
+
+        <form id="editForm">
+            <input type="hidden" id="studentId">
+
+            <div class="form-row">
+                <div class="form-col">
+                    <label>Name</label>
+                    <input id="name" type="text" required>
+                </div>
+                <div class="form-col">
+                    <label>Age</label>
+                    <input id="age" type="number" min="1" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-col">
+                    <label>Phone</label>
+                    <input id="phone" type="text" required>
+                </div>
+
+                <div class="form-col">
+                    <label>State Name</label>
+                    <select id="stateName" required>
+                        <option value="">-- Select State --</option>
+                        <option value="Uttar Pradesh">Uttar Pradesh</option>
+                        <option value="Delhi">Delhi</option>
+                        <option value="Madhya Pradesh">Madhya Pradesh</option>
+                        <option value="Bihar">Bihar</option>
+                        <option value="Rajasthan">Rajasthan</option>
+                        <option value="Maharashtra">Maharashtra</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-row">
+                <div class="form-col">
+                    <label>Address</label>
+                    <textarea id="address" rows="2"></textarea>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-col">
+                    <label>Photo (choose to replace)</label>
+                    <input id="photo" type="file" accept="image/*">
+                </div>
+            </div>
+
+            <h4>Subjects</h4>
+            <div id="subjectsContainer"></div>
+            <div style="margin-top:8px; margin-bottom:12px;">
+                <button type="button" id="addSubject">+ Add Subject</button>
+            </div>
+
+            <div style="text-align:right;">
+                <button type="submit">Update</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        $(function () {
+
+            if (!getToken()) {
+                window.location = 'login.html';
+                return;
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+            if (!id) {
+                window.location = 'index.html';
+                return;
+            }
+
+            const subjectsContainer = $('#subjectsContainer');
+
+           
+            fetchStudent(id).done(res => {
+                $('#studentId').val(res.id);
+                $('#name').val(res.name);
+                $('#age').val(res.age);
+                $('#phone').val(res.phone);
+                $('#stateName').val(res.stateName); 
+                $('#address').val(res.address);
+                subjectsContainer.empty();
+
+                if (res.subjects && res.subjects.length) {
+                    res.subjects.forEach(s => addSubjectRow(subjectsContainer, s));
+                } else {
+                    addSubjectRow(subjectsContainer);
+                }
+            }).fail(xhr => handleAjaxError(xhr));
+
+         
+            $('#addSubject').on('click', function () {
+                addSubjectRow(subjectsContainer);
+            });
+
+        
+            $('#editForm').on('submit', function (e) {
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Enter password to update',
+                    input: 'password',
+                    inputPlaceholder: 'Password',
+                    showCancelButton: true
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        if (result.value !== '72991') {
+                            Swal.fire('Wrong Password');
+                            return;
+                        }
+
+                        const name = $('#name').val().trim();
+                        const age = parseInt($('#age').val());
+                        const phone = $('#phone').val().trim();
+                        const stateName = $('#stateName').val(); 
+                        const address = $('#address').val().trim();
+                        const subjects = gatherSubjects(subjectsContainer);
+
+                        const phoneRegex = /^[6-9]\d{9}$/;
+                        if (!phoneRegex.test(phone)) {
+                            Swal.fire('Invalid phone');
+                            return;
+                        }
+
+                        const fd = new FormData();
+                        fd.append('Name', name);
+                        fd.append('Age', isNaN(age) ? 0 : age);
+                        fd.append('Address', address);
+                        fd.append('StateName', stateName); 
+                        fd.append('Phone', phone);
+                        subjects.forEach(s => fd.append('Subjects', s));
+
+                        const file = $('#photo')[0].files[0];
+                        if (file) fd.append('Photo', file);
+
+                        updateStudent(id, fd)
+                            .done(() => {
+                                Swal.fire('Updated', 'Record updated', 'success')
+                                    .then(() => window.location = 'index.html');
+                            })
+                            .fail(xhr => handleAjaxError(xhr));
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
+
